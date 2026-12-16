@@ -1,0 +1,45 @@
+# Render Blueprint: New → Blueprint → pick this repository. Values marked sync:false are asked for once.
+services:
+  - type: web
+    name: hotel-saas
+    runtime: node
+    region: singapore
+    plan: starter            # always on: billing and email jobs run inside the web process
+    branch: main
+    buildCommand: cd backend && npm ci --include=dev && cd ../web && npm ci --include=dev && npm run build
+    preDeployCommand: cd backend && npm run migrate
+    startCommand: cd backend && npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Supabase → Connect → Session pooler. Host looks like aws-0-ap-southeast-1.pooler.supabase.com
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: SUPABASE_PROJECT_REF
+        value: auhycxqhkfvxwzidkenr
+      - key: DB_SSL
+        value: require
+      - key: DB_CA_CERT           # required: Supabase's CA certificate (PEM text), so the database server is verified
+        sync: false
+      - key: DB_ADMIN_PASSWORD    # the Supabase database password (used only to run migrations)
+        sync: false
+      - key: APP_DB_PASSWORD      # generated; the app's own restricted database login
+        generateValue: true
+      - key: PLATFORM_DB_PASSWORD
+        generateValue: true
+      - key: SIGNUP_CODE          # invite code friends need to register; delete to open sign-up
+        sync: false
+      - key: RESEND_API_KEY       # optional until a domain is verified in Resend
+        sync: false
+      - key: EMAIL_FROM
+        value: "StayDesk <onboarding@resend.dev>"
+      - key: APP_URL              # optional: set when a custom domain is added, e.g. https://app.example.com
+        sync: false
