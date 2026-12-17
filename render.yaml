@@ -4,11 +4,13 @@ services:
     name: hotel-saas
     runtime: node
     region: singapore
-    plan: starter            # always on: billing and email jobs run inside the web process
+    # free while friends test: sleeps after 15 min idle (first visit then waits ~1 min).
+    # Switch to starter before charging real customers: billing and email jobs run inside the web process.
+    plan: free
     branch: main
     buildCommand: cd backend && npm ci --include=dev && cd ../web && npm ci --include=dev && npm run build
-    preDeployCommand: cd backend && npm run migrate
-    startCommand: cd backend && npm start
+    # Free instances have no pre-deploy step, so migrations run at start (already-applied ones are skipped).
+    startCommand: cd backend && npm run migrate && npm start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
