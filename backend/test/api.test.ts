@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import '../src/db.ts';
-import { buildApp } from '../src/app.ts';
+import { trustHops, buildApp } from '../src/app.ts';
 import { migrate } from '../scripts/migrate.ts';
 import { runBilling } from '../src/billing/engine.ts';
 import { runEmailWorker } from '../src/email.ts';
@@ -729,15 +729,19 @@ describe('security review fixes', () => {
   });
 
   it('a faked X-Forwarded-For does not reset the rate limit', async () => {
-    const proxied = await buildApp(pools, { loginLimit: 2, trustProxy: 1 });
+    const proxied = await buildApp(pools, { loginLimit: 2, trustProxy: trustHops(2) });
     const codes = [];
     for (let i = 0; i < 3; i++) {
       const r = await proxied.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: '10.0.0.1',
-        headers: { 'x-forwarded-for': `1.2.3.${i}, 203.0.113.9` }, payload: { email: 'nobody@example.com', password: 'wrong-password-1' } });
+        headers: { 'x-forwarded-for': `1.2.3.${i}, 203.0.113.9, 104.22.17.40` }, payload: { email: 'nobody@example.com', password: 'wrong-password-1' } });
       codes.push(r.statusCode);
     }
+    // Two different clients behind the same Cloudflare edge keep separate limits.
+    const other = await proxied.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: '10.0.0.1',
+      headers: { 'x-forwarded-for': '198.51.100.7, 104.22.17.40' }, payload: { email: 'nobody@example.com', password: 'wrong-password-1' } });
     await proxied.close();
     assert.equal(codes[2], 429, codes.join(','));
+    assert.equal(other.statusCode, 401);
   });
 
   it('reception cannot type a price or discount; managers can', async () => {

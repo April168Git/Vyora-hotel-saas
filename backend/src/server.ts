@@ -4,6 +4,7 @@ import { buildApp } from './app.ts';
 import './db.ts';
 import { runBilling } from './billing/engine.ts';
 import { dbUrls, poolConfig } from './config.ts';
+import { trustHops } from './app.ts';
 import { runEmailWorker } from './email.ts';
 
 const env = z.object({
@@ -27,8 +28,10 @@ const pools = {
 const app = await buildApp(pools, {
   corsOrigin: env.CORS_ORIGIN, logger: true,
   secureCookies: !!publicUrl?.startsWith('https://'),
-  // Trust only the proxy hops in front of us (Render adds one), so a client can't fake its IP with X-Forwarded-For.
-  trustProxy: production ? Number(process.env.TRUST_PROXY_HOPS ?? 1) : false,
+  // Render = Cloudflare -> Render proxy -> app: X-Forwarded-For is "<anything the client sent>, <client>, <cloudflare>".
+  // Trusting exactly those two hops gives the real client, and a faked header can't change it.
+  // (A plain number is treated by Fastify 5 as "trust nothing", which put every visitor on one rate-limit bucket.)
+  trustProxy: production ? trustHops(Number(process.env.TRUST_PROXY_HOPS ?? 2)) : false,
   webDist: env.WEB_DIST,
 });
 

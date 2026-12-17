@@ -20,7 +20,7 @@ import { auditRoutes } from './routes/audit.ts';
 
 export interface AppOptions {
   corsOrigin?: string; logger?: boolean; loginLimit?: number; requestLimit?: number;
-  secureCookies?: boolean; exposeToken?: boolean; webDist?: string; trustProxy?: number | boolean;
+  secureCookies?: boolean; exposeToken?: boolean; webDist?: string; trustProxy?: boolean | ((addr: string, i: number) => boolean);
 }
 
 const DB_ERRORS: Record<string, [number, string]> = {
@@ -29,6 +29,9 @@ const DB_ERRORS: Record<string, [number, string]> = {
   '23503': [422, 'INVALID_REFERENCE'],
   '23514': [422, 'CONSTRAINT_VIOLATION'],
 };
+
+/** Trust exactly the nearest `hops` proxies (i = 0 is the direct peer); the address past them is the client. */
+export const trustHops = (hops: number) => (_addr: string, i: number) => i < hops;
 
 export async function buildApp(pools: Pools, options: AppOptions = {}) {
   const serverOptions: FastifyServerOptions = {
@@ -67,6 +70,7 @@ export async function buildApp(pools: Pools, options: AppOptions = {}) {
       const [status, code] = DB_ERRORS[error.code];
       return reply.status(status).send({ error: code });
     }
+    if (error.statusCode === 429) return reply.status(429).send({ error: 'RATE_LIMITED' });
     if (error.statusCode && error.statusCode < 500) return reply.status(error.statusCode).send({ error: error.code ?? 'BAD_REQUEST', message: error.message });
     req.log.error(error);
     return reply.status(500).send({ error: 'INTERNAL' });

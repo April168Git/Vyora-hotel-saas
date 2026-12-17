@@ -67,11 +67,15 @@ const MESSAGES: Record<string, string> = {
   LOGO_BAD_FILE: 'ไฟล์โลโก้ต้องเป็นรูป PNG, JPG หรือ WebP',
   LOGO_TOO_LARGE: 'ไฟล์โลโก้ใหญ่เกินไป',
   NOT_A_TRIAL: 'โรงแรมนี้ไม่ได้อยู่ในช่วงทดลอง',
+  RATE_LIMITED: 'ใช้งานถี่เกินไป รอประมาณ 1 นาทีแล้วลองใหม่',
+  NOT_A_MEMBER: 'บัญชีนี้ไม่ได้อยู่ในโรงแรมที่เลือก ออกจากระบบแล้วเข้าใหม่',
+  INTERNAL: 'ระบบขัดข้อง ลองอีกครั้ง ถ้ายังไม่ได้ แจ้งผู้ดูแลพร้อมเวลาที่เกิด',
 };
 
 export class ApiFailure extends Error {
   constructor(public code: string, public status: number, detail?: string, prefer = false) {
-    super((prefer && detail) || MESSAGES[code] || detail || 'ทำรายการไม่สำเร็จ ลองอีกครั้ง');
+    // Unknown codes still show the code, so a screenshot is enough to find the cause.
+    super((prefer && detail) || MESSAGES[code] || detail || `ทำรายการไม่สำเร็จ ลองอีกครั้ง (${code} ${status})`);
   }
 }
 
