@@ -35,7 +35,8 @@ export const dbUrls = () => e.DB_HOST
  */
 export function sslConfig(): pg.ClientConfig['ssl'] {
   if (!e.DB_SSL || e.DB_SSL === 'disable') return undefined;
-  const ca = e.DB_CA_CERT?.includes('BEGIN CERTIFICATE') ? e.DB_CA_CERT : e.DB_CA_CERT ? readFileSync(e.DB_CA_CERT, 'utf8') : undefined;
+  const raw = e.DB_CA_CERT?.trim();
+  const ca = raw?.includes('BEGIN CERTIFICATE') ? normalizePem(raw) : raw ? readFileSync(raw, 'utf8') : undefined;
   if (ca) return { ca, rejectUnauthorized: true };
   // Encrypted but unverified is open to a man in the middle: production refuses it unless told otherwise.
   if (e.NODE_ENV === 'production' && e.DB_SSL_ALLOW_UNVERIFIED !== '1') {
@@ -46,3 +47,13 @@ export function sslConfig(): pg.ClientConfig['ssl'] {
 
 export const poolConfig = (connectionString: string, max = 10): pg.PoolConfig =>
   ({ connectionString, ssl: sslConfig(), max, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 });
+
+/** Dashboards often flatten a pasted PEM onto one line (spaces or literal \n): rebuild it with real line breaks. */
+export function normalizePem(text: string) {
+  const blocks = text.replace(/\\n/g, '\n').match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g) ?? [];
+  if (!blocks.length) throw new Error('DB_CA_CERT does not contain a complete certificate (BEGIN … END)');
+  return blocks.map((b) => {
+    const body = b.replace(/-----(BEGIN|END) CERTIFICATE-----/g, '').replace(/\s+/g, '');
+    return `-----BEGIN CERTIFICATE-----\n${body.match(/.{1,64}/g)!.join('\n')}\n-----END CERTIFICATE-----\n`;
+  }).join('');
+}
