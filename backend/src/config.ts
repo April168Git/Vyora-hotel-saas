@@ -15,7 +15,7 @@ function url(user: string, password: string) {
 }
 
 function need(name: string) {
-  const v = e[name];
+  const v = e[name]?.trim();   // a pasted password often carries a stray space or line break
   if (!v) throw new Error(`Missing environment variable ${name}`);
   return v;
 }
