@@ -9,9 +9,14 @@ import type pg from 'pg';
 
 const e = process.env;
 
+/** Accepts a bare host, or a whole pasted connection string: keeps only the part after '@' and before ':port' or '/'. */
+export function hostOnly(raw = '') {
+  return raw.trim().replace(/^[a-z]+:\/\//i, '').split('@').pop()!.split(/[:/?]/)[0];
+}
+
 function url(user: string, password: string) {
   const suffix = e.DB_USER_SUFFIX ?? (e.SUPABASE_PROJECT_REF ? `.${e.SUPABASE_PROJECT_REF}` : '');
-  return `postgres://${encodeURIComponent(user + suffix)}:${encodeURIComponent(password)}@${e.DB_HOST}:${e.DB_PORT ?? 5432}/${e.DB_NAME ?? 'postgres'}`;
+  return `postgres://${encodeURIComponent(user + suffix)}:${encodeURIComponent(password)}@${hostOnly(e.DB_HOST)}:${e.DB_PORT ?? 5432}/${e.DB_NAME ?? 'postgres'}`;
 }
 
 function need(name: string) {
