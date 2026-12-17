@@ -29,7 +29,12 @@ export async function migrate(adminUrl: string, appPassword: string, platformPas
       const exists = (await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role])).rowCount;
       if (!exists) { await db.query(`CREATE ROLE ${role} LOGIN ${extra} PASSWORD ${db.escapeLiteral(password)}`); continue; }
       const check = roleUrls ? await loginWorks(url) : 'no';
-      if (check === 'no') await db.query(`ALTER ROLE ${role} LOGIN ${extra} PASSWORD ${db.escapeLiteral(password)}`);
+      // On a pooler a failed login can just be a stale cache: in production change a password only when asked to.
+      const allowed = process.env.NODE_ENV !== 'production' || process.env.DB_RESET_ROLE_PASSWORDS === '1';
+      if (check === 'no' && !allowed) {
+        console.warn(`${role} could not log in. If you changed its password variable, redeploy once with DB_RESET_ROLE_PASSWORDS=1`);
+        await db.query(`ALTER ROLE ${role} LOGIN ${extra}`);
+      } else if (check === 'no') await db.query(`ALTER ROLE ${role} LOGIN ${extra} PASSWORD ${db.escapeLiteral(password)}`);
       else {
         await db.query(`ALTER ROLE ${role} LOGIN ${extra}`);
         if (check === 'unknown') console.warn(`Could not test the ${role} login (pooler busy?); its password was left unchanged`);
@@ -65,6 +70,13 @@ if (process.argv[1]?.endsWith('migrate.ts')) {
   const urls = dbUrls();
   // Only when the app's own URLs exist (DB_HOST mode, or DATABASE_URL + PLATFORM_DATABASE_URL set).
   const roleUrls = urls.app && urls.platform ? { app: urls.app, platform: urls.platform } : undefined;
-  await migrate(admin, APP_DB_PASSWORD, PLATFORM_DB_PASSWORD, process.argv.includes('--roles-only'), roleUrls);
+  try {
+    await migrate(admin, APP_DB_PASSWORD, PLATFORM_DB_PASSWORD, process.argv.includes('--roles-only'), roleUrls);
+  } catch (e) {
+    console.error(e);
+    // Render restarts a crashed service at once; pausing first keeps a restart loop from hammering the pooler.
+    if (process.env.NODE_ENV === 'production') await new Promise((r) => setTimeout(r, 60_000));
+    process.exit(1);
+  }
   console.log('Migrations applied');
 }
