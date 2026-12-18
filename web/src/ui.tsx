@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { Buddy } from './buddy';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
@@ -130,3 +130,25 @@ export const ROLE_NAMES: Record<string, string> = {
   OWNER: 'เจ้าของ', MANAGER: 'ผู้จัดการ', RECEPTION: 'ต้อนรับ', HOUSEKEEPING: 'แม่บ้าน', ACCOUNTANT: 'บัญชี',
 };
 export const options = (map: Record<string, string>) => Object.entries(map).map(([v, l]) => <option key={v} value={v}>{l}</option>);
+
+/** Whole-number +/− control. Pass `name` to send the value with a Form; `onChange` for controlled use. */
+export function Stepper({ name, value, defaultValue = 0, min = 0, max, onChange, label }: {
+  name?: string; value?: number; defaultValue?: number; min?: number; max?: number;
+  onChange?: (n: number) => void; label: string;
+}) {
+  const [own, setOwn] = useState(defaultValue);
+  const n = value ?? own;
+  const set = (v: number) => {
+    const next = Math.min(max ?? Infinity, Math.max(min, v));
+    if (value === undefined) setOwn(next);
+    onChange?.(next);
+  };
+  return (
+    <div className="stepper" role="group" aria-label={label}>
+      <button type="button" className="step-btn" onClick={() => set(n - 1)} disabled={n <= min} aria-label={`ลด${label}`}><Minus size={18} /></button>
+      <output aria-live="polite">{n}</output>
+      <button type="button" className="step-btn" onClick={() => set(n + 1)} disabled={max !== undefined && n >= max} aria-label={`เพิ่ม${label}`}><Plus size={18} /></button>
+      {name && <input type="hidden" name={name} value={n} />}
+    </div>
+  );
+}

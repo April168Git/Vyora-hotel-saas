@@ -2,7 +2,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { addDays, api, baht, fmtDate, localToday, randomKey, toSatang, withDayOverride } from '../api';
-import { Badge, CATEGORIES, CHANNELS, Field, Form, KINDS, METHODS, Modal, options, State, useApp, useCan, useCanWrite, useLoad } from '../ui';
+import { Badge, CATEGORIES, CHANNELS, Field, Form, KINDS, METHODS, Modal, options, State, Stepper, useApp, useCan, useCanWrite, useLoad } from '../ui';
 
 type Action = 'pay' | 'charge' | 'extend' | 'room' | 'cancel' | 'checkout' | 'edit' | 'extra';
 const EXTRA_STATUS: Record<string, [string, string]> = { REQUESTED: ['รอเข้าพัก', 'butter'], POSTED: ['ส่งแม่บ้านแล้ว', 'mint'], CANCELLED: ['ยกเลิก', 'outline'] };
@@ -162,8 +162,8 @@ export default function ReservationDetail() {
               <div className="grid2">
                 <Field label="วันเข้าพัก"><input name="check_in" type="date" defaultValue={r.check_in} required /></Field>
                 <Field label="วันออก"><input name="check_out" type="date" defaultValue={r.check_out} required /></Field>
-                <Field label="ผู้ใหญ่"><input name="adults" type="number" min="1" defaultValue={r.adults} required /></Field>
-                <Field label="เด็ก"><input name="children" type="number" min="0" defaultValue={r.children} required /></Field>
+                <Field label="ผู้ใหญ่"><Stepper label="ผู้ใหญ่" name="adults" defaultValue={r.adults} min={1} max={20} /></Field>
+                <Field label="เด็ก"><Stepper label="เด็ก" name="children" defaultValue={r.children} min={0} max={10} /></Field>
                 {can('rates:manage') && <>
                   <Field label="ราคาต่อคืน (บาท)"><input name="rate" type="number" min="0" step="0.01" defaultValue={r.nightly_rate_satang / 100} required /></Field>
                   <Field label="ส่วนลดรวม (บาท)"><input name="discount" type="number" min="0" step="0.01" defaultValue={r.discount_satang / 100} required /></Field>

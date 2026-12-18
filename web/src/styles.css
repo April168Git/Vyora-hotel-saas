@@ -309,3 +309,11 @@ button.link { border: 0; background: none; font: inherit; color: inherit; text-d
 }
 
 code.break { word-break: break-all; font-size: .8rem; }
+
+/* +/− number control */
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 3px; background: var(--white); border: 1.5px solid #E1E6E8; border-radius: 999px; }
+.stepper output { flex: 1; text-align: center; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.step-btn { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: var(--ink); color: #fff; cursor: pointer; transition: transform .12s ease, opacity .12s ease; }
+.step-btn:active:not(:disabled) { transform: scale(.9); }
+.step-btn:disabled { opacity: .25; cursor: default; }
+.step-btn:focus-visible { outline: 3px solid var(--sky, #7cc7e8); outline-offset: 2px; }

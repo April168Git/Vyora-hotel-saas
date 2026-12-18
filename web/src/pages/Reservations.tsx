@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { addDays, api, baht, fmtDate, nights, toSatang } from '../api';
-import { Badge, CHANNELS, Field, Form, Modal, options, Page, State, STATUS, Tabs, useApp, useCan, useCanWrite, useLoad } from '../ui';
+import { Badge, CHANNELS, Field, Form, Modal, options, Page, State, STATUS, Stepper, Tabs, useApp, useCan, useCanWrite, useLoad } from '../ui';
 
 const localToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
 
@@ -75,8 +75,8 @@ function NewReservation({ onClose }: { onClose: () => void }) {
               <option value="">{walkIn ? 'เลือกห้อง' : 'ยังไม่ระบุ'}</option>{free.map((r) => <option key={r.id} value={r.id}>{r.number}</option>)}
             </select>
           </Field>
-          <Field label="ผู้ใหญ่"><input type="number" min="1" max={type?.capacity} value={adults} required onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))} /></Field>
-          <Field label="เด็ก"><input type="number" min="0" value={children} required onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))} /></Field>
+          <Field label="ผู้ใหญ่"><Stepper label="ผู้ใหญ่" value={adults} min={1} max={type?.capacity} onChange={setAdults} /></Field>
+          <Field label="เด็ก"><Stepper label="เด็ก" value={children} min={0} max={10} onChange={setChildren} /></Field>
           {can('rates:manage') && <>
             <Field label="ราคาต่อคืน (บาท) เว้นว่าง = ราคาตามระบบ"><input name="rate" type="number" min="0" step="0.01" key={type?.id} placeholder="ตามระบบ" /></Field>
             <Field label="ส่วนลดรวม (บาท)"><input name="discount" type="number" min="0" step="0.01" defaultValue="0" /></Field>
